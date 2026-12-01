@@ -36,7 +36,7 @@ convention differences. The coupling constant maps as
 \]
 The chain of reductions in the notes (general ADM $\to$ spherical symmetry $\to$ MMIEF in
 general $D$ $\to$ $D=4$ and $D=6$) is internally consistent. The horizon-locking law
-(60)/(95), marked ``Derivation TBD'' in the notes, is derived in Section~\ref{sec:lock}.
+(60)/(95), marked ``Derivation TBD'' in the notes, is derived in Section~\ref{sec:lock}. All equations were also re-derived directly from the metric ansatz and the Einstein--Klein--Gordon field equations for $D=4,5,6$ (Section~4).
 
 \section{Conventions}
 
@@ -121,6 +121,30 @@ The Schwarzschild--Tangherlini fields of \code{Geometry.jl:9-20},
 \]
 satisfy \pdfeq{118}, \pdfeq{119}, $\partial_ta=0$ \pdfeq{121} and $\partial_tB=0$ \pdfeq{123}
 exactly with $\dot f=0$; \code{schwarzschild\_Bprime} equals $dB/dJ$ exactly. \hfill\ok
+
+
+\section{Derivation directly from the metric}
+The script \code{scripts/derive\_from\_metric.py} starts only from the metric ansatz (26)/(71),
+\[
+ ds^2=-\alpha^2dt^2+a^2(dr+\beta\,dt)^2+J^2d\Omega^2_{D-2},
+\]
+written with explicit angular coordinates on $S^{D-2}$. It computes the Christoffel symbols and the
+Ricci tensor and imposes the field equations
+\[
+ R_{\mu\nu}=\kappa\,\partial_\mu\varphi\,\partial_\nu\varphi\quad(\text{trace-reversed } G_{\mu\nu}=\kappa T_{\mu\nu}),\qquad \Box\varphi=0 .
+\]
+The only other inputs are the definitions $K_{ij}=-\tfrac12\mathcal L_n\gamma_{ij}$, $A=K^r{}_r$, $B=K^\theta{}_\theta$,
+$\Phi=\partial_r\varphi$, $\Pi=\frac a\alpha(\partial_t\varphi-\beta\partial_r\varphi)$. Second time derivatives are eliminated
+with the $rr$ and $\theta\theta$ components; the constraints are the $nn$ and $nr$ projections of $G-\kappa T$.
+
+Explicitly for $D=4$, $5$ and $6$, all residuals vanish identically:
+\begin{itemize}
+\item general gauge: $\mathcal H=2(G_{nn}-\kappa T_{nn})$ (29), $\mathcal M=(G_{nr}-\kappa T_{nr})/(D-2)$ (30), and (31)--(34);
+\item MMIEF gauge, with $\alpha=a(1-\beta)$ and $J=r+f(t)$ substituted into the metric itself:
+ (78), (80), (81), (82), (83), (85)--(91).
+\end{itemize}
+The $D=6$ equations used by the code are these with $D=6$, and the horizon-locking law follows from
+(82), (83), (85), (87), so \textbf{every equation in the simulation follows directly from the metric.}
 
 \section{Checks of the derivations in the notes}
 

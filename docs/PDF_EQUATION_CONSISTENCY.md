@@ -49,6 +49,26 @@ Background (`Geometry.jl:9-20`): the Tangherlini fields `a=√(1+q)`, `B=q/(Ja)`
 (121) and `∂_t B = 0` (123) exactly with `ḟ=0`, and `schwarzschild_Bprime` is
 exactly `dB/dJ`.
 
+## Derivation directly from the metric
+
+`scripts/derive_from_metric.py` starts only from the metric ansatz (26)/(71),
+`ds² = −α²dt² + a²(dr+βdt)² + J²dΩ²_{D−2}` written with explicit angles on S^{D−2},
+computes Christoffels and the Ricci tensor, and imposes the field equations
+`R_μν = κ ∂_μφ ∂_νφ` (trace-reversed `G = κT` for a massless scalar) and `□φ = 0`.
+The only other inputs are the definitions `K_ij = −½ L_n γ_ij`, `A = K^r_r`, `B = K^θ_θ`,
+`Φ = ∂_rφ`, `Π = (a/α)(∂_tφ − β∂_rφ)`. Second time derivatives are eliminated with the
+`rr` and `θθ` components, the constraints are the `nn` and `nr` projections of `G − κT`.
+
+Result, explicitly for **D = 4, 5 and 6** (all residuals identically 0):
+
+* general gauge: (29) = 2(G_nn − κT_nn), (30) = (G_nr − κT_nr)/(D−2), (31), (32), (33), (34);
+* MMIEF gauge (α = a(1−β), J = r + f(t) substituted into the metric itself):
+  (78), (80), (81), (82), (83), (85), (86), (87), (88), (89), (90), (91).
+
+Since the D = 6 equations used by the code are these with D = 6, and the horizon-locking
+law follows from (82), (83), (85), (87), every equation in the simulation follows directly
+from the metric.
+
 ## Checks of the PDF's internal derivations
 
 * (29) = `R + K² − K_ijK^ij − 2κρ` for `a²dr² + J²dΩ²_{D−2}` with `ρ = (Π²+Φ²)/(2a²)`;
