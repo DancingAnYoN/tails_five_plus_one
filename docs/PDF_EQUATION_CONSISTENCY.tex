@@ -1,0 +1,185 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,longtable,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage[htt]{hyphenat}
+\sloppy\emergencystretch=3em
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\ok}{\textcolor{green!45!black}{\textbf{match}}}
+\newcommand{\pdfeq}[1]{(#1)}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\title{Consistency of the Einstein--Klein--Gordon notes\\with the $5+1$ MMIEF simulation}
+\author{Equation audit of \texttt{tails\_five\_plus\_one}}
+\date{1 December 2026}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Reference:} \emph{Wonders of Self-Gravitating Scalar Fields} (P.~Rykała, 12.11.2026),
+file \texttt{EINSTEIN\_KELIN\_GORDON\_SYSTEM-4.pdf}; equation numbers in parentheses refer to it.
+\textbf{Code:} \texttt{src/} on branch \texttt{claude/project-thread-5rcxf9}.
+All comparisons were done symbolically with SymPy; they are reproduced by
+\code{python3 scripts/check\_pdf\_equations.py}, where every residual prints \code{0}.
+
+\section{Verdict}
+
+Every equation implemented in the code agrees with the notes, with no sign, factor or
+convention differences. The coupling constant maps as
+\[
+  \kappa_6 = 8\pi G_6,\qquad \frac{\kappa_6}{4}=2\pi G_6,\quad \frac{\kappa_6}{8}=\pi G_6,\quad \frac{\kappa_6}{12}=\frac{2\pi G_6}{3}.
+\]
+The chain of reductions in the notes (general ADM $\to$ spherical symmetry $\to$ MMIEF in
+general $D$ $\to$ $D=4$ and $D=6$) is internally consistent. The horizon-locking law
+(60)/(95), marked ``Derivation TBD'' in the notes, is derived in Section~\ref{sec:lock}.
+
+\section{Conventions}
+
+\begin{longtable}{@{}p{3.2cm}p{5.4cm}p{6.4cm}@{}}
+\toprule
+Item & Notes & Code \\ \midrule
+Dimension & $D=6$, orbits $S^4$, $D-2=4$ & \code{Types.jl:5-6} \\
+Curvature sign & $K_{ij}=-\tfrac12(\mathcal L_n\gamma)_{ij}$ \pdfeq{3}, MTW & implied by $\partial_tJ=-\alpha JB+\beta$ \pdfeq{39} in \code{lapse\_shift} \\
+Variables & $A=K^r{}_r$, $B=K^\theta{}_\theta$, $\Phi=\partial_r\varphi$, $\Pi=\frac a\alpha(\partial_t\varphi-\beta\partial_r\varphi)$ & columns \code{a, B, Phi, Pi, phi} (\code{Types.jl:32}); $A$ not stored \\
+Coupling & $\kappa_D=8\pi G_D$ \pdfeq{4} & \code{G6} with factors $2\pi G_6$, $\pi G_6$, $2\pi G_6/3$ \\
+Gauge & $J=r+f(t)$, $\alpha=a(1-\beta)$ \pdfeq{113} & \code{Evolution.jl:73}, \code{Geometry.jl:28} \\
+Horizon & $r=r_h$ & $r_1=r_{h0}$ (\code{Grid.jl:27}), $J_h=r_{h0}+f$ (\code{Geometry.jl:22}) \\
+\bottomrule
+\end{longtable}
+
+\section{Equation-by-equation comparison}
+
+\paragraph{Gauge \pdfeq{116}--\pdfeq{117}.}
+\[
+  \beta=\frac{\partial_tf+Q}{1+Q},\qquad \alpha=\frac{a(1-\partial_tf)}{1+Q},\qquad Q=aJB .
+\]
+Code: \code{Geometry.jl:24-31}, \code{Evolution.jl:80-82}, \code{Evolution.jl:163-164},
+\code{BoundaryConditions.jl:14-16}. The code uses $\alpha=a(1-\beta)$, which is equivalent;
+$\alpha>0\Leftrightarrow\partial_tf<1$ is checked at \code{Evolution.jl:71,187}. \hfill\ok
+
+\paragraph{Hamiltonian constraint \pdfeq{118}.}
+\[
+  \partial_ra=-\frac{3}{2J}(a^3-a)-\frac{a^3J}{2}B(2A+3B)+\frac{\kappa_6aJ}{8}(\Pi^2+\Phi^2).
+\]
+Code: residual \code{Constraints.jl:15} is identically $\partial_ra-\text{RHS}$.
+The constraint is imposed in integrated form through the Misner--Sharp mass aspect
+(\code{Constraints.jl:19-26, 32-64}): with $\mu=\frac{J^3}{2}\bigl(1-a^{-2}+J^2B^2\bigr)$,
+eqs.~(118)--(119) give
+\[
+  \frac{d\mu}{dJ}=2\pi G_6J^4\Bigl[\tfrac12(\Phi^2+\Pi^2)a^{-2}+\frac{JB}{a}\,\Phi\Pi\Bigr],
+\]
+which is exactly \code{mass\_rhs}. \hfill\ok
+
+\paragraph{Momentum constraint \pdfeq{119}--\pdfeq{120}.}
+\[
+  \partial_rB=\frac{A-B}{J}+\frac{\kappa_6}{4a}\Pi\Phi,\qquad
+  A=B+J\partial_rB-\frac{\kappa_6J}{4a}\Pi\Phi .
+\]
+Code: \code{InitialData.jl:31} and \code{Constraints.jl:6-11} (\code{reconstruct\_A!}).
+$A$ is always reconstructed, never evolved, so \pdfeq{122} is not used. \hfill\ok
+
+\paragraph{Evolution of $a$ \pdfeq{121}.}
+$\partial_ta=-a^2(1-\beta)A+\partial_r(a\beta)$. Code: \code{EinsteinEquations.jl:8}. \hfill\ok
+
+\paragraph{Evolution of $B$ \pdfeq{123}.}
+\[
+  \partial_tB=\beta\partial_rB+a(1-\beta)B(A+4B)+\frac{3(1-\beta)}{J^2}\Bigl(a-\frac1a\Bigr)+\frac{\partial_r\beta}{aJ}.
+\]
+Code: \code{EinsteinEquations.jl:9-10}, term by term. \hfill\ok
+
+\paragraph{Klein--Gordon \pdfeq{124}--\pdfeq{127}.}
+\[
+  \partial_t\varphi=\beta\Phi+(1-\beta)\Pi,\quad
+  \partial_t\Phi=\partial_r\bigl[\beta\Phi+(1-\beta)\Pi\bigr],\quad
+  \partial_t(J^4\Pi)=\partial_r\bigl[J^4(\beta\Pi+(1-\beta)\Phi)\bigr].
+\]
+Code: \code{Evolution.jl:85-91}, \code{ScalarField.jl:29-31}. The code evolves
+$\partial_t\Pi=J^{-4}\partial_r[J^4F]-4\dot f\,\Pi/J$, the exact expansion of \pdfeq{126}
+with $\partial_tJ=\dot f$; using \pdfeq{115} it equals \pdfeq{127}. \hfill\ok
+
+\paragraph{Apparent horizon \pdfeq{128}--\pdfeq{131}.}
+$Q=aJB=1$ is monitored at \code{Evolution.jl:129} and \code{Diagnostics.jl:34}. The locking law
+\[
+  \partial_tf=\frac{\kappa_6J^2}{12a^2}(\Pi+\Phi)^2\Big|_{r_h}
+\]
+is \code{Geometry.jl:39-45}, written as $\frac{2\pi G_6}{3}(J/a)^2(\Phi+\Pi)^2$ at grid index~1. \hfill\ok
+
+\paragraph{Misner--Sharp mass (5.3.6, empty in the notes).}
+Code: $\mu=\frac{J^3}{2}(1-a^{-2}+J^2B^2)$ (\code{Geometry.jl:34}) and
+$M=4\pi\mu/(3G_6)$ (\code{Geometry.jl:36}). Both are consistent with
+$\nabla J\cdot\nabla J=a^{-2}-J^2B^2$ and $\Omega_4=8\pi^2/3$; at $Q=1$, $\mu_h=J_h^3/2$. \hfill\ok
+
+\paragraph{Background.}
+The Schwarzschild--Tangherlini fields of \code{Geometry.jl:9-20},
+\[
+  q=(r_h/J)^3,\quad a=\sqrt{1+q},\quad B=\frac{q}{Ja},\quad A=-\frac{3q(1+q/2)}{Ja^3},\quad \beta=\frac{q}{1+q},
+\]
+satisfy \pdfeq{118}, \pdfeq{119}, $\partial_ta=0$ \pdfeq{121} and $\partial_tB=0$ \pdfeq{123}
+exactly with $\dot f=0$; \code{schwarzschild\_Bprime} equals $dB/dJ$ exactly. \hfill\ok
+
+\section{Checks of the derivations in the notes}
+
+\begin{itemize}
+\item \pdfeq{29} equals $R+K^2-K_{ij}K^{ij}-2\kappa\rho$ for $a^2dr^2+J^2d\Omega^2_{D-2}$ with
+      $\rho=(\Pi^2+\Phi^2)/(2a^2)$; \pdfeq{30} follows from \pdfeq{20} with $j_r=-P\Phi$;
+      the matter term of \pdfeq{9} reduces to $\kappa\Phi_i\Phi_j$ as in \pdfeq{22}.
+\item \pdfeq{82} follows from \pdfeq{29} with $\partial_rJ=1$.
+\item \pdfeq{85}, \pdfeq{86}, \pdfeq{87} follow from \pdfeq{31}, \pdfeq{32}, \pdfeq{33} with
+      $\alpha=a(1-\beta)$, $\partial_rJ=1$ (general $D$).
+\item \pdfeq{91} follows from \pdfeq{90} using \pdfeq{78} (checked for $D=4,5,6,7$).
+\item The $D=4$ forms \pdfeq{101}--\pdfeq{111} and $D=6$ forms \pdfeq{115}--\pdfeq{131} follow from the general-$D$ equations.
+\end{itemize}
+
+\subsection{Derivation of the horizon-locking law}\label{sec:lock}
+
+At $r=r_h$ set $Q=1$. Then
+\[
+  \beta=\frac{1+\dot f}{2},\qquad 1-\beta=\frac{1-\dot f}{2},\qquad
+  \partial_r\beta=\frac{(1-\dot f)\,\partial_rQ}{(1+Q)^2}=\frac{1-\dot f}{4}\,\partial_rQ,
+\]
+with $\partial_rQ=JB\,\partial_ra+aB+aJ\,\partial_rB$. Insert \pdfeq{85} and \pdfeq{87} into
+\[
+  \partial_tQ=JB\,\partial_ta+aB\,\dot f+aJ\,\partial_tB,
+\]
+and eliminate $\partial_ra$ with \pdfeq{82} and $\partial_rB$ with \pdfeq{83}. All terms in $A$ cancel identically, leaving
+\[
+  \partial_tQ\big|_{r_h}=\frac{\kappa_DJ}{2(D-2)}(\Pi+\Phi)^2-\frac{(D-3)a^2}{2J}\,\dot f .
+\]
+Requiring $\partial_tQ|_{r_h}=0$ gives exactly \pdfeq{95}:
+\[
+  \boxed{\;\partial_tf=\frac{\kappa_DJ^2}{(D-2)(D-3)a^2}(\Pi+\Phi)^2\Big|_{r=r_h}\;}
+\]
+which reduces to \pdfeq{101} for $D=4$ and \pdfeq{131} for $D=6$.
+
+\section{Parts of the code not described in the notes}
+
+These are numerical choices, not mismatches.
+\begin{enumerate}
+\item \textbf{Constrained evolution.} $a$ is evolved with \pdfeq{121} inside each RK stage,
+  then overwritten by integrating the Misner--Sharp mass outward from $\mu_h=J_h^3/2$
+  (\code{Constraints.jl:32-64}, called at \code{Integrators.jl:59,66,73,82}).
+  This assumes $Q=1$ exactly at the first grid point.
+\item \textbf{Vacuum well-balancing.} The discrete right-hand side of the exact background at $f=0$
+  is subtracted from $\partial_ta$ and $\partial_tB$ (\code{Evolution.jl:46-57,102-106}); it is not updated as $f$ changes.
+\item \textbf{Outer boundary.} Approximate outgoing conditions for $a,B,\Phi,\Pi$
+  (\code{BoundaryConditions.jl:10-37}); heuristic and not constraint preserving.
+\item \textbf{Initial data.} Ingoing-wave ansatz $\Pi=\Phi+2(1+aJB)\varphi/J$ and a vacuum-shaped
+  $A(\mu,J)$ (\code{InitialData.jl:12-33}), with $\mu$ and $B$ integrated from \pdfeq{118}--\pdfeq{119}.
+\item \textbf{Kreiss--Oliger dissipation} (\code{FiniteDifferences.jl:51-59}, \code{Evolution.jl:97}).
+\end{enumerate}
+
+\section{Minor issues in the notes}
+\begin{itemize}
+\item Before \pdfeq{116} the sentence ``The angular metric evolution equation gives'' is repeated;
+      the second should read ``Combining with the null slicing condition gives''.
+\item \pdfeq{6} writes ${}^{(d)}R$ while \pdfeq{19}, \pdfeq{22} write ${}^{(D-1)}R$ for the same object (notation only, $d=D-1$).
+\item Empty sections: 1.3, 4.2.3 (momentum constraint derivation), and the Misner--Sharp subsections
+      5.1.6, 5.2.5, 5.3.6. The code's definition above could fill 5.3.6.
+\end{itemize}
+
+\end{document}
