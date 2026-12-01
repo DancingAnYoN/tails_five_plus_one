@@ -1,6 +1,6 @@
 # Record the scalar field at a fixed *coordinate* radius r (not fixed areal radius J=r+f).
 # Same evolution as run_evolution (standard settings); only the sampling differs.
-#   julia --project=. scripts/sample_fixed_r.jl [r_obs=10] [tmax=350] [outfile]
+#   julia --project=. scripts/sample_fixed_r.jl [r_obs=10] [tmax=350] [outfile] [dr=0.25] [rmax=700] [every=1]
 using MMIEFD6, Printf
 const E = MMIEFD6.Evolution
 const T = MMIEFD6.Types
@@ -8,8 +8,11 @@ const T = MMIEFD6.Types
 robs = length(ARGS) >= 1 ? parse(Float64, ARGS[1]) : 10.0
 tmax = length(ARGS) >= 2 ? parse(Float64, ARGS[2]) : 350.0
 out  = length(ARGS) >= 3 ? ARGS[3] : "results/phi_fixed_r$(round(Int,robs)).csv"
+drv  = length(ARGS) >= 4 ? parse(Float64, ARGS[4]) : 0.25
+rmx  = length(ARGS) >= 5 ? parse(Float64, ARGS[5]) : 700.0
+every = length(ARGS) >= 6 ? parse(Int, ARGS[6]) : 1
 
-p = Config(rmax=700.0, dr=0.25, cfl=0.10, tmax=tmax, output_dt=0.5, snapshot_dt=2.0,
+p = Config(rmax=rmx, dr=drv, cfl=0.10, tmax=tmax, output_dt=0.5, snapshot_dt=2.0,
            profile_stride=4, ko_strength=0.03, pulse_amplitude=1e-5, fixed_background=false)
 r, u = MMIEFD6.InitialData.initial_data(p)
 f = 0.0
@@ -37,9 +40,9 @@ io = open(out, "w")
 println(io, "t,f,J_obs,phi,Phi,Pi")
 rec(t) = @printf(io, "%.10e,%.10e,%.10e,%.16e,%.16e,%.16e\n", t, f, robs + f,
                  at_r(u, r, robs, T.IFIELD, p.dr), at_r(u, r, robs, T.IPHI, p.dr), at_r(u, r, robs, T.IPI, p.dr))
-t = 0.0; rec(t)
+t = 0.0; step = 0; rec(t); t0 = time()
 while t < p.tmax - 1e-13
-    global t, f
+    global t, f, step
     fd = fdot_horizon(u, f, p); maxspeed = 1.0
     for i in eachindex(r)
         q = u[i, T.IA] * (r[i] + f) * u[i, T.IB]; b = (fd + q) / (1 + q)
@@ -47,8 +50,9 @@ while t < p.tmax - 1e-13
     end
     dt = MMIEFD6.MethodOfLines.cfl_dt(p.dr, p.cfl, maxspeed, p.tmax - t)
     f, _ = E.evolve_one_step!(u, f, dt, p, w)
-    t += dt
-    rec(t)
+    t += dt; step += 1
+    (step % every == 0 || t >= p.tmax - 1e-13) && rec(t)
+    step % 20000 == 0 && (@printf("t=%.3f  f=%.3e  wall=%.0fs\n", t, f, time() - t0); flush(stdout); flush(io))
 end
 close(io)
 @printf("done: %s  final f=%.3e\n", out, f)
