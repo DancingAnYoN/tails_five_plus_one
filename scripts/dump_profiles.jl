@@ -1,5 +1,5 @@
 # Save radial profiles phi(r) (and Phi, Pi) at regular time intervals, for movies.
-#   julia --project=. scripts/dump_profiles.jl [dr=0.1] [tmax=150] [rplot=150] [dt_frame=0.5] [outdir]
+#   julia --project=. scripts/dump_profiles.jl [dr=0.1] [tmax=150] [rplot=150] [dt_frame=0.5] [outdir] [amplitude=1e-5]
 using MMIEFD6, Printf
 const E = MMIEFD6.Evolution
 const T = MMIEFD6.Types
@@ -9,9 +9,10 @@ tmax   = length(ARGS) >= 2 ? parse(Float64, ARGS[2]) : 150.0
 rplot  = length(ARGS) >= 3 ? parse(Float64, ARGS[3]) : 150.0
 dtf    = length(ARGS) >= 4 ? parse(Float64, ARGS[4]) : 0.5
 outdir = length(ARGS) >= 5 ? ARGS[5] : "results/profiles"
+amp    = length(ARGS) >= 6 ? parse(Float64, ARGS[6]) : 1e-5
 
 p = Config(rmax=700.0, dr=drv, cfl=0.10, tmax=tmax, output_dt=0.5, snapshot_dt=2.0,
-           profile_stride=4, ko_strength=0.03, pulse_amplitude=1e-5, fixed_background=false)
+           profile_stride=4, ko_strength=0.03, pulse_amplitude=amp, fixed_background=false)
 r, u = MMIEFD6.InitialData.initial_data(p)
 f = 0.0
 MMIEFD6.BoundaryConditions.outer_projection!(u, f, p, r)
